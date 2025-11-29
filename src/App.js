@@ -353,128 +353,201 @@ const PhotoEditor = () => {
 
   // ==================== BACKGROUND REMOVAL FUNCTIONS ====================
 
-  const removeBackground = async () => {
-    if (!selectedImage || !selectedImage.url) {
-      console.error('No image selected or image URL is invalid');
-      return;
+  // const removeBackground = async () => {
+  //   if (!selectedImage || !selectedImage.url) {
+  //     console.error('No image selected or image URL is invalid');
+  //     return;
+  //   }
+
+  //   setOriginalImage(selectedImage);
+  //   setIsRemovingBg(true);
+  //   setBgRemoveProgress(0);
+  //   setBgRemoveStatus('Initializing background removal...');
+    
+  //   try {
+  //     const formData = new FormData();
+  //     const response = await fetch(selectedImage.url);
+  //     const blob = await response.blob();
+      
+  //     formData.append('image_file', blob);
+  //     formData.append('sync', '0');
+  //     formData.append('return_type', '1');
+  //     formData.append('output_type', '2');
+  //     formData.append('format', 'png');
+  //     // PICWISH API 
+  //     const createTaskResponse = await fetch('https://techhk.aoscdn.com/api/tasks/visual/segmentation', {
+  //       method: 'POST',
+  //       headers: {
+  //         // 'X-API-KEY': 'wxx4yws6eibe485sq',
+  //         'X-API-KEY': 'wx9wbvhdiymyyauu6',
+  //         // 'X-API-KEY': 'wx96vwfofqoaipgx6',
+  //       },
+  //       body: formData
+  //     });
+      
+  //     if (!createTaskResponse.ok) {
+  //       throw new Error(`API error: ${createTaskResponse.status}`);
+  //     }
+      
+  //     const taskData = await createTaskResponse.json();
+      
+  //     if (taskData.status !== 200) {
+  //       throw new Error(`API error: ${taskData.message}`);
+  //     }
+      
+  //     const taskId = taskData.data.task_id;
+  //     setBgRemoveStatus('Processing image...');
+      
+  //     const maxAttempts = 30;
+  //     let attempts = 0;
+      
+  //     const pollForResult = async () => {
+  //       attempts++;
+  //       setBgRemoveProgress((attempts / maxAttempts) * 100);
+        
+  //       try {
+  //         const resultResponse = await fetch(`https://techhk.aoscdn.com/api/tasks/visual/segmentation/${taskId}`, {
+  //           headers: {
+  //             'X-API-KEY': 'wxx4yws6eibe485sq',
+  //           }
+  //         });
+          
+  //         if (!resultResponse.ok) {
+  //           throw new Error(`API error: ${resultResponse.status}`);
+  //         }
+          
+  //         const resultData = await resultResponse.json();
+          
+  //         if (resultData.status === 200) {
+  //           if (resultData.data.state === 1) {
+  //             setBgRemoveStatus('Background removed successfully!');
+              
+  //             const processedImageUrl = resultData.data.image;
+              
+  //             // Convert the image to a data URL to avoid CORS and expiration issues
+  //             const imageBlob = await fetch(processedImageUrl).then(r => r.blob());
+  //             const dataUrl = await new Promise((resolve) => {
+  //               const reader = new FileReader();
+  //               reader.onload = () => resolve(reader.result);
+  //               reader.readAsDataURL(imageBlob);
+  //             });
+              
+  //             setBgRemovedImage({
+  //               url: dataUrl,
+  //               name: `no-bg-${selectedImage.name}`,
+  //               originalUrl: processedImageUrl
+  //             });
+              
+  //             // Update the displayed image with data URL
+  //             setSelectedImage(prev => ({ 
+  //               ...prev, 
+  //               url: dataUrl 
+  //             }));
+              
+  //             const newImg = new Image();
+  //             newImg.onload = () => {
+  //               originalImageRef.current = newImg;
+  //               setIsRemovingBg(false);
+  //             };
+  //             newImg.src = dataUrl;
+              
+  //             return true;
+  //           } else if (resultData.data.state < 0) {
+  //             throw new Error(`Background removal failed: ${resultData.message}`);
+  //           }
+  //         }
+          
+  //         if (attempts < maxAttempts) {
+  //           setTimeout(pollForResult, 1000);
+  //         } else {
+  //           throw new Error('Background removal timed out');
+  //         }
+  //       } catch (error) {
+  //         console.error('Error polling for result:', error);
+  //         setBgRemoveStatus(`Error: ${error.message}`);
+  //         setTimeout(() => setIsRemovingBg(false), 3000);
+  //       }
+  //     };
+      
+  //     setTimeout(pollForResult, 1000);
+      
+  //   } catch (error) {
+  //     console.error('Error removing background:', error);
+  //     setBgRemoveStatus(`Error: ${error.message}`);
+  //     setTimeout(() => setIsRemovingBg(false), 3000);
+  //   }
+  // };
+const removeBackground = async () => {
+  if (!selectedImage || !selectedImage.url) {
+    console.error('No image selected or image URL is invalid');
+    return;
+  }
+
+  setOriginalImage(selectedImage);
+  setIsRemovingBg(true);
+  setBgRemoveProgress(0);
+  setBgRemoveStatus('Uploading image to Remove.bg...');
+
+  try {
+    const formData = new FormData();
+
+    // convert selectedImage.url → blob
+    const response = await fetch(selectedImage.url);
+    const blob = await response.blob();
+
+    formData.append('image_file', blob);
+    formData.append('size', 'auto'); // Remove.bg parameter
+
+    // 🚀 REMOVE.BG API CALL
+    const removeBgResponse = await fetch("https://api.remove.bg/v1.0/removebg", {
+      method: "POST",
+      headers: {
+        "X-Api-Key": "XjftSGvn92rWh1P7xW168MMw"   // your key
+      },
+      body: formData
+    });
+
+    if (!removeBgResponse.ok) {
+      const errText = await removeBgResponse.text();
+      throw new Error(`API Error: ${removeBgResponse.status} - ${errText}`);
     }
 
-    setOriginalImage(selectedImage);
-    setIsRemovingBg(true);
-    setBgRemoveProgress(0);
-    setBgRemoveStatus('Initializing background removal...');
-    
-    try {
-      const formData = new FormData();
-      const response = await fetch(selectedImage.url);
-      const blob = await response.blob();
-      
-      formData.append('image_file', blob);
-      formData.append('sync', '0');
-      formData.append('return_type', '1');
-      formData.append('output_type', '2');
-      formData.append('format', 'png');
-      
-      const createTaskResponse = await fetch('https://techhk.aoscdn.com/api/tasks/visual/segmentation', {
-        method: 'POST',
-        headers: {
-          'X-API-KEY': 'wxx4yws6eibe485sq',
-        },
-        body: formData
-      });
-      
-      if (!createTaskResponse.ok) {
-        throw new Error(`API error: ${createTaskResponse.status}`);
-      }
-      
-      const taskData = await createTaskResponse.json();
-      
-      if (taskData.status !== 200) {
-        throw new Error(`API error: ${taskData.message}`);
-      }
-      
-      const taskId = taskData.data.task_id;
-      setBgRemoveStatus('Processing image...');
-      
-      const maxAttempts = 30;
-      let attempts = 0;
-      
-      const pollForResult = async () => {
-        attempts++;
-        setBgRemoveProgress((attempts / maxAttempts) * 100);
-        
-        try {
-          const resultResponse = await fetch(`https://techhk.aoscdn.com/api/tasks/visual/segmentation/${taskId}`, {
-            headers: {
-              'X-API-KEY': 'wxx4yws6eibe485sq',
-            }
-          });
-          
-          if (!resultResponse.ok) {
-            throw new Error(`API error: ${resultResponse.status}`);
-          }
-          
-          const resultData = await resultResponse.json();
-          
-          if (resultData.status === 200) {
-            if (resultData.data.state === 1) {
-              setBgRemoveStatus('Background removed successfully!');
-              
-              const processedImageUrl = resultData.data.image;
-              
-              // Convert the image to a data URL to avoid CORS and expiration issues
-              const imageBlob = await fetch(processedImageUrl).then(r => r.blob());
-              const dataUrl = await new Promise((resolve) => {
-                const reader = new FileReader();
-                reader.onload = () => resolve(reader.result);
-                reader.readAsDataURL(imageBlob);
-              });
-              
-              setBgRemovedImage({
-                url: dataUrl,
-                name: `no-bg-${selectedImage.name}`,
-                originalUrl: processedImageUrl
-              });
-              
-              // Update the displayed image with data URL
-              setSelectedImage(prev => ({ 
-                ...prev, 
-                url: dataUrl 
-              }));
-              
-              const newImg = new Image();
-              newImg.onload = () => {
-                originalImageRef.current = newImg;
-                setIsRemovingBg(false);
-              };
-              newImg.src = dataUrl;
-              
-              return true;
-            } else if (resultData.data.state < 0) {
-              throw new Error(`Background removal failed: ${resultData.message}`);
-            }
-          }
-          
-          if (attempts < maxAttempts) {
-            setTimeout(pollForResult, 1000);
-          } else {
-            throw new Error('Background removal timed out');
-          }
-        } catch (error) {
-          console.error('Error polling for result:', error);
-          setBgRemoveStatus(`Error: ${error.message}`);
-          setTimeout(() => setIsRemovingBg(false), 3000);
-        }
-      };
-      
-      setTimeout(pollForResult, 1000);
-      
-    } catch (error) {
-      console.error('Error removing background:', error);
-      setBgRemoveStatus(`Error: ${error.message}`);
-      setTimeout(() => setIsRemovingBg(false), 3000);
-    }
-  };
+    setBgRemoveStatus('Processing completed!');
+
+    // 🔥 Get the final image blob
+    const resultBlob = await removeBgResponse.blob();
+
+    // convert blob → Base64 (to avoid CORS / expiration issues)
+    const dataUrl = await new Promise((resolve) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.readAsDataURL(resultBlob);
+    });
+
+    // update UI image
+    setBgRemovedImage({
+      url: dataUrl,
+      name: `no-bg-${selectedImage.name}`
+    });
+
+    setSelectedImage(prev => ({
+      ...prev,
+      url: dataUrl
+    }));
+
+    const newImg = new Image();
+    newImg.onload = () => {
+      originalImageRef.current = newImg;
+      setIsRemovingBg(false);
+    };
+    newImg.src = dataUrl;
+
+  } catch (error) {
+    console.error('Error removing background:', error);
+    setBgRemoveStatus(`Error: ${error.message}`);
+    setTimeout(() => setIsRemovingBg(false), 3000);
+  }
+};
 
   // ==================== COMPOSITE IMAGE FUNCTIONS ====================
 
